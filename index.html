@@ -608,7 +608,7 @@ function render0(){_atw=new Map();
   const pm=$('#pmode');pm.hidden=!isPlannerAcct();pm.classList.toggle('on',isPlanner());pm.setAttribute('aria-pressed',String(isPlanner()));pm.title=isPlanner()?'Plannerrol staat aan. Tik om uit te zetten':'Plannerrol staat uit. Tik om aan te zetten';
   const ib=$('#inbox'),un=ui.me?unread().length:0;ib.hidden=!ui.me;$('#inbcnt').hidden=!un;$('#inbcnt').textContent=un>99?'99+':un;ib.setAttribute('aria-label',`Verzoeken${un?', '+un+' nieuw':''}`);
   const P=per(ui.pk)||per(curKey());ui.pk=P.key;
-  const cp=problems(per(curKey())),nw=REQ.filter(r=>r.status==='wacht').length;
+  const cp=problems(per(curKey()));if(!isPlanner()&&grpOf(ui.me)==='Generalist')cp.open=cp.tot.gD+cp.tot.gL;const nw=REQ.filter(r=>r.status==='wacht').length;
   nav.innerHTML=[['cal','Kalender'],['prob','Problemen'],['who','Mijn rooster'],...(isPlanner()?[['plan','Planner']]:[])].map(([k,t])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${t}${k==='prob'&&cp.open?`<span class="cnt">${cp.open}</span>`:''}${k==='plan'&&nw?`<span class="cnt" style="background:var(--or)">${nw}</span>`:''}</button>`).join('');
   const L=loaded(),srcs=[...new Set(L.map(p=>p.src))],multiY=new Set(list().map(p=>p.y)).size>1;
   $('#meta').textContent='ZSM Breda';{const t=$('.top h1');t.textContent=isPlanner()?'Plannersmodus':'Teamrooster';t.classList.toggle('pmodus',isPlanner())};
@@ -730,6 +730,9 @@ function needOf(P,me,i){const p=me&&P.people.find(q=>q.name===me);if(!p)return[]
   if(p.g==='Generalist'){if(cv.gD<S.gD)need.push('D');if(cv.gL<S.gL)need.push('L')}return need}
 function renderProb(P,chips){
   const pr=problems(P);
+  // Een generalist (niet als planner) ziet alleen de tekorten die een generalist kan invullen, als D en L.
+  const gv=!isPlanner()&&grpOf(ui.me)==='Generalist';
+  if(gv)pr.days=pr.days.map(x=>({...x,t:x.t.filter(o=>o.k!=='lo'||/^GIS-/.test(o.c)).map(o=>o.k==='lo'?{...o,c:o.c.replace('GIS-','')}:o)})).filter(x=>x.t.some(o=>o.k==='lo'));
   const t=today(),fut=pr.days.filter(x=>x.d>=t),past=pr.days.filter(x=>x.d<t);
   const nAdv=ui.me?fut.filter(x=>advice(P,ui.me,x.i)).length:0;
   if(P.empty)return pHead(P,chips,'Problemen')+leegMsg(P);
