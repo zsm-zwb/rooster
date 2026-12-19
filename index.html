@@ -491,7 +491,7 @@ function withChanges(P,ch,ovl){const people=P.people.slice();ch.forEach(c=>{cons
 // Alleen de datum telt (keuze Quinten, 10 dec); de status in het werkboek doet niet mee.
 const FASEN=['dicht','zelf','plan','vast'];
 function phase(P){const t=today();let f=t>=addD(P.van,-7)?'vast':t>=addD(P.van,-14)?'plan':t>=addD(P.van,-84)?'zelf':'dicht';return f}
-const faseTxt=P=>{const f=phase(P);return f==='zelf'?`zelfroosteren tot en met ${fmtD(addD(P.van,-15))}`:f==='plan'?'planfase':f==='vast'?'vastgesteld':`zelfroosteren vanaf ${fmtD(addD(P.van,-84))}`};
+const faseTxt=P=>{const f=phase(P);return f==='zelf'?`zelfroosteren t/m ${fmtD(addD(P.van,-15))}`:f==='plan'?'planfase':f==='vast'?'vastgesteld':`zelfroosteren vanaf ${fmtD(addD(P.van,-84))}`};
 // Een periode zoals de app hem toont: met de door de planner goedgekeurde ruilen erin verwerkt.
 function per(k){const raw=list().find(p=>p.key===k);if(!raw)return null;
   const P={...raw,ovl:{}};if(!P.codes.some(o=>o.c.toUpperCase()==='ZK'))P.codes=[...P.codes,{c:'ZK',b:'Ziek',cat:'Ziek'}];if(!P.codes.some(o=>o.c.toUpperCase()==='L+GL'))P.codes=[...P.codes,{c:'L+GL',b:'Late dienst + GIS-L (dubbele rol)',cat:'Late dienst'}];
