@@ -1127,7 +1127,11 @@ function faseMeldingen(){if(!ui.me||!['Kern','Generalist'].includes(grpOf(ui.me)
   return out.sort((a,b)=>a.iso<b.iso?1:-1)}
 function unread(){const s=seenSet();return[...abForMe().filter(r=>!s.has(r.id+':ab')),...msgsForMe().filter(r=>!s.has(r.id+':m')),...zkForMe().filter(r=>!s.has(r.id+':zk')),...afstForMe().filter(r=>!s.has(r.id+':afst')),...vraagForMe().filter(r=>!s.has(r.id+':vraag')),...faseMeldingen().filter(f=>!s.has(f.id+':f')),...vsForMe().filter(r=>!s.has(r.id+':voorstel')),...forMe().filter(r=>!s.has(r.id+':open')),...updates().filter(r=>!s.has(r.id+':'+r.status))]}
 function markSeen(keys){const s=seenSet();keys.forEach(k=>s.add(k));ui.seen[ui.me]=[...s].slice(-400);saveUI()}
-function openInbox(){ui.openReq=null;$('#inmodal').style.display='flex';renderInbox();markSeen([...abForMe().map(r=>r.id+':ab'),...zkForMe().map(r=>r.id+':zk'),...msgsForMe().map(r=>r.id+':m'),...updates().map(r=>r.id+':'+r.status),...faseMeldingen().map(f=>f.id+':f')]);render()}
+function openInbox(){ui.openReq=null;
+  {// Oproep die al gezien is en waarvan het tekort is ingevuld: automatisch uit de envelop.
+   const sn=seenSet(),hid=hidSet(),weg=msgsForMe().filter(r=>r.kind==='oproep'&&sn.has(r.id+':m')&&!hid.has(r.id)&&!oproepNodig(r)&&!REQ.some(q=>q.kind==='aanbod'&&q.from===ui.me&&(r.isos||[]).includes(q.iso)&&ACTIEF.includes(q.status))).map(r=>r.id);
+   if(weg.length){ui.hid=ui.hid||{};ui.hid[ui.me]=[...hid,...weg].slice(-500);saveUI()}}
+$('#inmodal').style.display='flex';renderInbox();markSeen([...abForMe().map(r=>r.id+':ab'),...zkForMe().map(r=>r.id+':zk'),...msgsForMe().map(r=>r.id+':m'),...updates().map(r=>r.id+':'+r.status),...faseMeldingen().map(f=>f.id+':f')]);render()}
 // Verwijderde meldingen (alleen uit de envelop, per persoon op dit apparaat; het verzoek zelf blijft bestaan).
 const hidSet=()=>new Set((ui.hid||{})[ui.me]||[]);
 function hideMsgs(ids){ui.hid=ui.hid||{};const h=hidSet();ids.forEach(i=>h.add(i));ui.hid[ui.me]=[...h].slice(-500);markSeen(ids.flatMap(i=>{const r=REQ.find(x=>x.id===i);return r?[i+':'+r.status]:[]}));render()}
@@ -1498,6 +1502,7 @@ async function oproep(isos,door){const{names:nl,dagen}=oproepDoel(isos),names=ne
 const abForMe=()=>isPlannerAcct()?REQ.filter(r=>r.kind==='aanbod'&&r.status==='wacht'&&r.from!==ui.me&&r.iso>=today()).sort((a,b)=>a.at<b.at?1:-1):[];
 const zkForMe=()=>isPlannerAcct()?REQ.filter(r=>(r.kind==='zkm'||r.kind==='btm')&&r.from!==ui.me&&r.at>=addD(today(),-30)).sort((a,b)=>a.at<b.at?1:-1):[];
 // Staat er nog een oproep open waar ik op kan reageren (niet weggehaald, tekort nog open, nog niet aangeboden)?
+const oproepNodig=r=>(r.isos||[]).some(d=>{if(d<today())return false;const k=keyOf(d),P=k&&per(k),i=P?P.days.indexOf(d):-1;return i>=0&&needOf(P,ui.me,i).length>0});
 function oproepOpen(){if(!ui.me)return false;const hid=hidSet();return msgsForMe().some(r=>r.kind==='oproep'&&!hid.has(r.id)&&(r.isos||[]).some(d=>{if(d<today())return false;const k=keyOf(d),P=k&&per(k),i=P?P.days.indexOf(d):-1;return i>=0&&needOf(P,ui.me,i).length&&!REQ.some(q=>q.kind==='aanbod'&&q.from===ui.me&&q.iso===d&&ACTIEF.includes(q.status))}))}
 const msgsForMe=()=>REQ.filter(r=>r.status==='info'&&((r.kind==='msg'&&r.from!==ui.me)||(r.kind==='oproep'&&(r.names||[]).includes(ui.me)&&(r.isos||[]).some(d=>d>=today())))&&r.at>=addD(today(),-30)).sort((a,b)=>a.at<b.at?1:-1);
 function renderMsg(){const q=ui.rq,box=$('#rqbody');
