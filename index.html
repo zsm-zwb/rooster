@@ -1709,7 +1709,7 @@ async function makeIcs(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target;
-  const tb=t.closest('[data-tab]');if(tb){const nieuw=ui.tab!==tb.dataset.tab;ui.tab=tb.dataset.tab;render();scrollTo(0,0);if(nieuw){const nb=document.querySelector(`#nav [data-tab="${ui.tab}"]`);if(nb)nb.classList.add('flash')}return}
+  const tb=t.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;render();scrollTo(0,0);const nb=document.querySelector(`#nav [data-tab="${ui.tab}"]`);if(nb)nb.classList.add('flash');return}
   if(t.closest('#gotoday')){ui.pk=curKey();const P=per(ui.pk);ui.day=P?Math.max(0,P.days.indexOf(today())):0;render();scrollTo({top:0,behavior:'smooth'});const c=$('.day.today');if(c&&ui.tab==='cal')anim(c,'pulse');return}
   const sct=t.closest('[data-scht]');if(sct&&ui.sch){const tm=sct.dataset.scht;ui.sch.openT=ui.sch.openT===tm?null:tm;ui.sch.cel=null;ui.sch.ed=null;render();return}
   const ste=t.closest('[data-schte]');if(ste&&ui.sch){const tm=ste.dataset.schte;ui.sch.tedit=ui.sch.tedit===tm?null:tm;render();return}
