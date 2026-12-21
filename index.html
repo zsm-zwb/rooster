@@ -1415,7 +1415,7 @@ function fillCands(P,i,sl){const iso=P.days[i],cv=cov(P,i),out=[];
     if(dh){why.push(`${fmtS(dh)} uur`);if(h1.saldo!=null){why.push(`komt op ${fmtS(h1.saldo)} t.o.v. contract`);score+=h0.saldo<0?1:3}else score+=2}else why.push('geen extra uren');
     const m=q.marks&&q.marks[i];if(m==='V'){why.push('vaste vrije dag');score+=2}else if(m==='W'){why.push('vrij weekend');score+=2}
     const rest=restWarn(P,q.name,iso,get);if(rest){why.push(rest);score+=5}
-    const tb=toebedeeld(q.name,iso.slice(0,4));why.push(tb?`${tb}× toebedeeld dit jaar`:'nog niet toebedeeld');
+    const tb=toebedeeld(q.name,iso.slice(0,4));
     out.push({q,qc,get,why,score,tb,tier:off?0:(rest||pf==='liever')?2:1,sal:h0.saldo==null?0:h0.saldo})}
   // Noodoplossing: iemand van de kern met een late dienst doet de GIS-L erbij (dubbele rol, geen extra uren).
   if(sl==='gL')for(const q of P.people){if(q.g!=='Kern'||q.adv===false)continue;const qc=q.cells[i]||'';if(catOf(P,qc)!=='Late dienst'||qc.toUpperCase()==='L+GL')continue;
