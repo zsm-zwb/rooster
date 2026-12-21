@@ -201,6 +201,12 @@ section.ps .req{margin-bottom:8px}
 .pchips{padding:4px 3px 6px}
 .pchips button[data-fase=zelf]{border:3px solid #2E8B57}.pchips button[data-fase=plan]{border:3px solid var(--or)}
 .pchips button[data-leeg][data-fase=zelf]:not([aria-current=true]){border:3px solid #2E8B57}.pchips button[data-leeg][data-fase=plan]:not([aria-current=true]){border:3px solid var(--or)}.pchips button[data-leeg][data-fase=vast]:not([aria-current=true]){border:1.5px solid var(--ink)}
+/* Laatste 2 weken zelfroosteren: rand half groen, half turquoise, draait met de klok mee */
+@property --pang{syntax:'<angle>';inherits:false;initial-value:0deg}
+.pchips button[data-eind]{position:relative;border-color:transparent!important;isolation:isolate}
+.pchips button[data-eind]::before{content:'';position:absolute;inset:-3px;border-radius:999px;padding:3px;background:conic-gradient(from var(--pang),#2E8B57 0deg,#2E8B57 170deg,#1fd1c4 190deg,#1fd1c4 350deg,#2E8B57 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;animation:pdraai 2.4s linear infinite}
+@keyframes pdraai{to{--pang:360deg}}
+@media (prefers-reduced-motion:reduce){.pchips button[data-eind]::before{animation:none}}
 .fases{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:2px 0 4px;align-items:center}.fases i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:3px solid}
 .fases .fz{border-color:#2E8B57}.fases .fp{border-color:var(--or)}.fases .fv{border:1.5px solid var(--ink)}
 #main.swl{animation:swl .22s ease-out}#main.swr{animation:swr .22s ease-out}@media(prefers-reduced-motion:reduce){#main.swl,#main.swr{animation:none}}
@@ -613,7 +619,7 @@ function render0(){_atw=new Map();
   const L=loaded(),srcs=[...new Set(L.map(p=>p.src))],multiY=new Set(list().map(p=>p.y)).size>1;
   $('#meta').textContent='ZSM Breda';{const t=$('.top h1');t.textContent=isPlanner()?'Plannersmodus':'Teamrooster';t.classList.toggle('pmodus',isPlanner())};
   const emp=p=>{const x=per(p.key);return x&&x.empty};
-  const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)} · ${faseTxt(p)}${emp(p)?' · nog leeg':''}"${emp(p)?' data-leeg="1"':''} data-fase="${phase(p)}">P${p.n}</button>`).join('')}</div>`;
+  const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)} · ${faseTxt(p)}${emp(p)?' · nog leeg':''}"${emp(p)?' data-leeg="1"':''} data-fase="${phase(p)}"${phase(p)==='zelf'&&today()>=addD(p.van,-28)?' data-eind="1"':''}>P${p.n}</button>`).join('')}</div>`;
   let h=L.length?'':`<div class="drop" id="drop"><h2>Nog geen rooster op dit apparaat</h2><p>De planner zet de diensten die al gevuld zijn eenmalig in de app met het werkboek <b>Zelfroosteren ZSM 2027.xlsx</b> of periodebestanden zoals <b>Periode 2-2027 (1-2 tm 28-2).xlsx</b>. Daarna werkt de app zelfstandig. Zolang er geen gedeelde opslag is, staat het rooster alleen op dit apparaat.</p><button class="pri" id="load2">Bestanden kiezen</button></div>`;
   h+=ui.tab==='prob'?renderProb(P,chips):ui.tab==='who'?renderWho(P,chips):ui.tab==='plan'?renderPlan(P,chips):renderCal(P,chips);
   $('#main').innerHTML=h;saveUI();
