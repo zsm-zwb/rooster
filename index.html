@@ -201,10 +201,10 @@ section.ps .req{margin-bottom:8px}
 .pchips{padding:4px 3px 6px}
 .pchips button[data-fase=zelf]{border:3px solid #2E8B57}.pchips button[data-fase=plan]{border:3px solid var(--or)}
 .pchips button[data-leeg][data-fase=zelf]:not([aria-current=true]){border:3px solid #2E8B57}.pchips button[data-leeg][data-fase=plan]:not([aria-current=true]){border:3px solid var(--or)}.pchips button[data-leeg][data-fase=vast]:not([aria-current=true]){border:1.5px solid var(--ink)}
-/* Laatste 2 weken zelfroosteren: rand half groen, half turquoise, draait met de klok mee */
+/* Laatste 2 weken zelfroosteren: rand half groen, half lichtgroen, draait met de klok mee */
 @property --pang{syntax:'<angle>';inherits:false;initial-value:0deg}
 .pchips button[data-eind]{position:relative;border-color:transparent!important;isolation:isolate}
-.pchips button[data-eind]::before{content:'';position:absolute;inset:-3px;border-radius:999px;padding:3px;background:conic-gradient(from var(--pang),#2E8B57 0deg,#2E8B57 170deg,#1fd1c4 190deg,#1fd1c4 350deg,#2E8B57 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;animation:pdraai 2.4s linear infinite}
+.pchips button[data-eind]::before{content:'';position:absolute;inset:-3px;border-radius:999px;padding:3px;background:conic-gradient(from var(--pang),#2E8B57 0deg,#2E8B57 170deg,#7ee08a 190deg,#7ee08a 350deg,#2E8B57 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;animation:pdraai 2.4s linear infinite}
 @keyframes pdraai{to{--pang:360deg}}
 @media (prefers-reduced-motion:reduce){.pchips button[data-eind]::before{animation:none}}
 .fases{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:2px 0 4px;align-items:center}.fases i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:3px solid}
