@@ -278,6 +278,7 @@ h1.pmodus{color:var(--or)}
 <main id="main"></main>
 <div class="toast" id="toast"></div>
 <div class="modal" id="rqmodal"><div id="rqbody"></div></div>
+<div class="modal" id="pushmodal" style="z-index:95"><div id="pushbody" role="dialog" aria-modal="true" aria-labelledby="pushtitel"></div></div>
 <div class="modal" id="inmodal"><div id="inbody"></div></div>
 <div class="modal" id="exmodal"><div><h2 style="font-size:24px">Exporteren naar Excel</h2><p style="margin:0">Kies welke periode je wilt exporteren. De app maakt een roosterbestand in de vertrouwde opmaak, met de diensten zoals ze nu in de app staan.</p><div class="plist2" id="exlist"></div><div class="tools"><button class="pri" id="exok">Exporteren</button><button data-close="exmodal">Annuleren</button></div></div></div>
 <div class="modal" id="memodal"><div><div class="mhead"><h2 style="font-size:24px" id="mettl">Menu</h2><button class="mx" id="meno" aria-label="Sluiten">×</button></div><div id="melist"></div></div></div>
@@ -698,11 +699,12 @@ function renderMijn(){const me=ui.me,YS=[...new Set(list().map(p=>p.y))].sort(),
 function renderInst(){const st=ui.rq.push||'?';
   const pt={aan:'Aan op dit apparaat',uit:'Uit op dit apparaat',geblokkeerd:'Geblokkeerd in de instellingen van je telefoon of browser',nee:PUSH.waarom(),'?':'Even kijken…',bezig:'Bezig…'}[st]||st;
   $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Instellingen</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div><div class="mmenu inst">
-   <div class="instrow"><div><b>Pushmeldingen</b><div class="meta">${esc(pt)}</div></div>${st==='aan'||st==='uit'?`<button class="sw" role="switch" id="pushsw" aria-checked="${st==='aan'}" aria-label="Pushmeldingen"><span></span></button>`:''}</div>
+   <div class="instrow"><div><b>Pushmeldingen</b><div class="meta">${esc(pt)}</div></div></div>
+   ${st==='aan'||st==='uit'||st==='geblokkeerd'?`<button id="pushopnieuw"><span>Toestemming voor pushmeldingen opnieuw geven</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>`:''}
    <button id="abo"><span>Agenda-abonnement</span><svg viewBox="-1 -1 26 26" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M9.17 9.17a4 4 0 0 0 0 5.66M14.83 9.17a4 4 0 0 1 0 5.66M6.34 6.34a8 8 0 0 0 0 11.32M17.66 6.34a8 8 0 0 1 0 11.32M3.51 3.51a12 12 0 0 0 0 16.98M20.49 3.51a12 12 0 0 1 0 16.98"/></svg></button>
    ${CLOUD.on?`<button id="mmpw"><span>Wachtwoord wijzigen</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>`:''}</div>
    ${st==='aan'?`<div class="tools" style="margin-top:12px"><button class="sm" id="pushtest">Stuur een testmelding</button></div>`:''}
-   <p class="meta" style="margin-top:12px">Met pushmeldingen krijg je een melding op dit apparaat zodra er iets nieuws in je envelop staat.</p>`;
+   <p class="meta" style="margin-top:12px">Met pushmeldingen krijg je een melding op dit apparaat zodra er iets nieuws in je envelop staat. Werken ze niet meer, tik dan op "Toestemming opnieuw geven".</p>`;
   if(st==='?')PUSH.status().then(x=>{if(ui.rq&&ui.rq.kind==='inst'){ui.rq.push=x;renderInst()}})}
 const nameOpts=(all,sel)=>{const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<optgroup label="${g==='Kern'?'Vaste kern':g}">${ns.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};return opt('Kern')+opt('Generalist')+opt('Schil')};
 // Advies: de gekozen medewerker ("Ik ben ...") is vrij of heeft NV/FLEX op een dag met een tekort dat hij of zij kan opvullen.
@@ -806,6 +808,8 @@ const PUSH={
       const{error}=await sb.from('push_abonnementen').upsert({endpoint:s.endpoint,email:String((await sb.auth.getUser()).data.user.email).toLowerCase(),naam:ui.me,sub:s.toJSON(),apparaat:navigator.userAgent.slice(0,160)});
       if(error){console.error(error);await s.unsubscribe().catch(()=>{});toast('Opslaan lukte niet. Probeer het later opnieuw.');return'uit'}
       toast('Pushmeldingen staan aan op dit apparaat.');return'aan'}catch(e){console.error(e);toast('Pushmeldingen aanzetten lukte niet: '+(e.message||e));return'uit'}},
+  // Opnieuw: oude inschrijving van dit apparaat weghalen en een verse aanvragen (als het niet meer werkt).
+  async opnieuw(){try{const r=await this.reg(),s=r&&await r.pushManager.getSubscription();if(s){await sb.from('push_abonnementen').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}}catch(e){console.error(e)}return this.aan()},
   async uit(){try{const r=await this.reg(),s=r&&await r.pushManager.getSubscription();if(s){await sb.from('push_abonnementen').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}toast('Pushmeldingen staan uit op dit apparaat.');return'uit'}catch(e){console.error(e);return'aan'}},
   // Testmelding naar je eigen apparaten, met een duidelijke foutmelding als er iets niet klopt.
   async test(){toast('Testmelding wordt verstuurd…');try{const{data,error}=await sb.functions.invoke('stuur-push',{body:{test:true,titel:'Testmelding',tekst:'Pushmeldingen werken op dit apparaat.'}});
@@ -816,6 +820,18 @@ const PUSH={
   stuur(namen,titel,tekst){namen=[...new Set(namen.filter(n=>n&&n!==ui.me))];if(!CLOUD.on||!CLOUD.lid||!namen.length)return;
     sb.functions.invoke('stuur-push',{body:{namen,titel,tekst}}).catch(e=>console.warn('push',e))}
 };
+// Na het inloggen: staan pushmeldingen niet aan op dit apparaat, dan vraagt de app meteen om toestemming (zonder overslaan).
+async function pushCheck(){if(!CLOUD.on||!CLOUD.lid)return;const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  if(!PUSH.kan()){if(ios&&!navigator.standalone&&!sessionStorage.getItem('zsm-pushios')){sessionStorage.setItem('zsm-pushios','1');pushVraag('ios')}return}
+  const st=await PUSH.status();if(st==='uit'||st==='geblokkeerd')pushVraag(st)}
+function pushVraag(st){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  const tekst={uit:'Je krijgt een melding op je telefoon als er iets voor je is: een oproep voor een open dienst, een vraag van een collega of een besluit van de planner. Dat is belangrijk, dus zet het nu aan.',
+    bezig:'Even geduld…',
+    geblokkeerd:ios?'Meldingen zijn geblokkeerd. Ga naar Instellingen › Meldingen › Teamrooster en zet Sta meldingen toe aan. Open daarna de app opnieuw.':'Meldingen zijn geblokkeerd voor deze app. Tik op het slotje of het menu naast het adres, zet Meldingen op Toestaan en open de app opnieuw.',
+    ios:'Op de iPhone werken pushmeldingen alleen als de app op je beginscherm staat. Tik in Safari op Delen › Zet op beginscherm, log daar in en geef dan toestemming.'}[st]||'';
+  $('#pushbody').innerHTML=`<div class="mhead"><h2 id="pushtitel" style="font-size:24px">Pushmeldingen aanzetten</h2></div><p style="margin:0 0 14px">${tekst}</p>
+   <div class="tools">${st==='uit'?'<button class="pri" id="pushja">Toestemming geven</button>':st==='bezig'?'':'<button id="pushlater">Begrepen</button>'}</div>`;
+  $('#pushmodal').style.display='flex'}
 const kaal=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
 // Wie krijgt hierdoor iets nieuws in de envelop? (zelfde regels als de envelop zelf)
 function pushVoor(r,nieuw){try{const fn=firstName,line=kaal(reqLine(r));
@@ -1886,7 +1902,9 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#mmset')){$('#memodal').style.display='none';ui.rq={kind:'inst'};$('#rqmodal').style.display='flex';renderReq();return}
   if(t.closest('#mmpw')){$('#memodal').style.display='none';$('#rqmodal').style.display='none';ui.rq=null;cloudLogin('pw');return}
   if(t.closest('#pushtest')){PUSH.test();return}
-  if(t.closest('#pushsw')){const aan=ui.rq.push==='aan';ui.rq.push='bezig';renderInst();(aan?PUSH.uit():PUSH.aan()).then(x=>{if(ui.rq&&ui.rq.kind==='inst'){ui.rq.push=x;renderInst()}});return}
+  if(t.closest('#pushopnieuw')){ui.rq.push='bezig';renderInst();PUSH.opnieuw().then(x=>{if(ui.rq&&ui.rq.kind==='inst'){ui.rq.push=x;renderInst()}});return}
+  if(t.id==='pushja'){pushVraag('bezig');PUSH.aan().then(x=>{if(x==='aan'){$('#pushmodal').style.display='none'}else pushVraag(x)});return}
+  if(t.id==='pushlater'){$('#pushmodal').style.display='none';return}
   if(t.closest('#lgcloud')){cloudSubmit();return}
   if(t.closest('#lgcancel')){$('#login').hidden=true;return}
   if(t.closest('#lgout')){cloudLogout();return}
@@ -1982,7 +2000,7 @@ async function cloudStart(session){const mail=String(session.user.email||'').toL
     catch(e){console.error(e);CLOUD.offline=true}}
   if(CLOUD.offline)toast('Geen verbinding. Je ziet het rooster zoals het laatst op dit apparaat stond.');
   if(!D){$('#main').innerHTML='<p style="padding:24px">Geen verbinding en nog geen rooster op dit apparaat. Probeer het opnieuw als je internet hebt.</p>';return}
-  render();await loadReq();if(CLOUD.planner){schilAanvullen();await verwerkGoedgekeurd()}render();cloudLive();if(CLOUD.planner)agendaSyncLater();
+  render();await loadReq();if(CLOUD.planner){schilAanvullen();await verwerkGoedgekeurd()}render();cloudLive();if(CLOUD.planner)agendaSyncLater();pushCheck();
   if(/[?&]inbox=1/.test(location.search)){history.replaceState(null,'',location.pathname);openInbox()}}
 // Tik op een pushmelding terwijl de app al open is: envelop openen.
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&ui.me){loadReq().then(()=>{render();openInbox()})}});
