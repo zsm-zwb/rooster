@@ -1631,10 +1631,13 @@ async function exportLogPdf(){const q=(ui.logQ||'').trim().toLowerCase(),all=log
     if(await saveBin(fn,doc.output('arraybuffer'),'application/pdf'))toast(fn+' is gemaakt.')}catch(e){toast(e.message||'De pdf maken lukte niet.')}}
 // Wijzigingen als pdf: alle roosterwijzigingen die in de laatste N weken in de app zijn gedaan.
 const wijzVan=wk=>new Date(Date.now()-wk*7*864e5).toISOString();
-const wijzItems=wk=>{const v=wijzVan(wk);return((D&&D.log)||[]).filter(l=>l.name&&l.iso&&l.at>=v).sort((a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:a.name.localeCompare(b.name)||(a.at<b.at?-1:1))};
+// Per persoon per dag één regel: van de dienst vóór de eerste wijziging naar de uiteindelijke dienst (netto). Geen netto verschil = weg.
+const wijzItems=wk=>{const v=wijzVan(wk),g=new Map();((D&&D.log)||[]).filter(l=>l.name&&l.iso&&l.at>=v).sort((a,b)=>a.at<b.at?-1:1).forEach(l=>{const k=l.name+'|'+l.iso,o=g.get(k);
+    if(!o)g.set(k,{...l,whys:[l.why||'']});else{o.to=l.to;o.at=l.at;o.by=l.by;if(l.why&&!o.whys.includes(l.why))o.whys.push(l.why)}});
+  return[...g.values()].filter(l=>(l.van||'')!==(l.to||'')).map(l=>({...l,why:l.whys.filter(Boolean).join(' / ')})).sort((a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:a.name.localeCompare(b.name))};
 function renderWpdf(){const q=ui.rq,n=wijzItems(q.wk).length,van=new Date(wijzVan(q.wk));
   $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Wijzigingen als pdf</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
-  <p class="meta" style="margin:0 0 10px">Van hoeveel weken wil je de wijzigingen zien? Je krijgt alle roosterwijzigingen die in die weken in de app zijn gedaan, op volgorde van de dag van de dienst.</p>
+  <p class="meta" style="margin:0 0 10px">Van hoeveel weken wil je de wijzigingen zien? Je krijgt alle roosterwijzigingen die in die weken in de app zijn gedaan, op volgorde van de dag van de dienst. Is een dienst meer keren gewijzigd, dan zie je één regel: van de oude naar de uiteindelijke dienst.</p>
   <div class="tools wkkeus">${[1,2,3,4,6,8,12].map(w=>`<button class="sm" data-wpdfwk="${w}" aria-pressed="${q.wk===w}">${w} ${w===1?'week':'weken'}</button>`).join('')}</div>
   <p class="info">Vanaf ${van.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'long'})}: <b>${n} wijziging${n===1?'':'en'}</b>.</p>
   <div class="tools"><button class="pri" id="wpdfok" ${n?'':'disabled'}>Maak pdf</button><button data-close="rqmodal">Annuleren</button></div>`}
