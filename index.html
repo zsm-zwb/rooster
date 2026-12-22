@@ -726,7 +726,7 @@ function advice(P,me,i){
   if(p.g==='Generalist'){if(cv.gD<S.gD)need.push('D');if(cv.gL<S.gL)need.push('L')}
   if(!need.length)return'';
   const m=p.marks&&p.marks[i],dn=need.map(x=>'<b>'+x+'</b>').join(' of ');
-  const why=nvf?`Je hebt die dag ${esc(up)}. Als je die ruilt voor een ${dn}, is het tekort (deels) opgelost.`:`Je bent die dag vrij${m==='V'?' (je vaste vrije dag)':m==='W'?' (vrij weekend)':''}.`;
+  const why=nvf?`Je hebt die dag ${esc(up)}.`:`Je bent die dag vrij${m==='V'?' (je vaste vrije dag)':m==='W'?' (vrij weekend)':''}.`;
   const off=REQ.find(r=>r.kind==='aanbod'&&r.from===me&&r.iso===P.days[i]&&ACTIEF.includes(r.status));
   if(off)return`<div class="adv"><b>Je hebt je aangeboden</b> voor ${esc(off.want)}.<br><span class="dot wacht"></span> Dit ligt bij de planner.</div>`;
   return`<button class="adv advb" data-offer="${i}"><b>Jij kunt dit oplossen.</b> ${why} <span class="cta">Tik om je aan te bieden ›</span></button>`;
