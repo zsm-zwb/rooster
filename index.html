@@ -1683,9 +1683,12 @@ const KEN={lijst:{},geladen:false,fout:'',ck:'zsm-kentekens-v1',
 const kenNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.\-']/g,' ').split(/\s+/).filter(Boolean).flatMap(w=>w==='vd'?['van','den']:w==='v'?['van']:[w]).join(' ');
 const kenPlaat=s=>String(s||'').toUpperCase().replace(/\s+/g,'').trim();
 // Alle medewerkers die in een periode van de app staan (zonder de lege plek 'Stagiair').
-function kenMensen(){const m=new Map(),so=staffOf();list().forEach(q=>(per(q.key)||q).people.forEach(p=>{if(!p.name||/^stagiair$/i.test(p.name))return;if(!m.has(p.name))m.set(p.name,(so[p.name]&&so[p.name].g)||p.g)}));Object.keys(KEN.lijst).forEach(n=>{if(!m.has(n))m.set(n,'')});return[...m].map(([name,g])=>({name,g}))}
+// Dezelfde persoon kan in oude periodebestanden net anders gespeld zijn ('v' of 'van'): samenvoegen op genormaliseerde naam, de spelling van de nieuwste periode wint.
+function kenMensen(){const m=new Map(),so=staffOf();[...list()].reverse().forEach(q=>(per(q.key)||q).people.forEach(p=>{if(!p.name||/^stagiair$/i.test(p.name))return;const k=kenNorm(p.name);if(!m.has(k))m.set(k,{name:p.name,g:(so[p.name]&&so[p.name].g)||p.g})}));Object.keys(KEN.lijst).forEach(n=>{const k=kenNorm(n);if(!m.has(k))m.set(k,{name:n,g:''})});return[...m.values()]}
+// Kenteken van een naam, ook als die in een oude periode anders gespeld is.
+function kenVan(n){if(KEN.lijst[n])return KEN.lijst[n];const k=kenNorm(n),hit=Object.keys(KEN.lijst).find(x=>kenNorm(x)===k);return hit?KEN.lijst[hit]:{}}
 // Voornaam en achternaam: uit het ingelezen bestand, anders eerste woord = voornaam.
-function kenNaam(n){const v=KEN.lijst[n]||{};if(v.vn||v.an)return{vn:v.vn||'',an:v.an||''};const w=String(n).split(' ');return{vn:w[0],an:w.slice(1).join(' ').replace(/^vd /,'van den ').replace(/^v /,'van ')}}
+function kenNaam(n){const v=kenVan(n);if(v.vn||v.an)return{vn:v.vn||'',an:v.an||''};const w=String(n).split(' ');return{vn:w[0],an:w.slice(1).join(' ').replace(/^vd /,'van den ').replace(/^v /,'van ')}}
 function kenMaanden(){const L=list();if(!L.length)return[];const a=L.map(p=>p.van).sort()[0].slice(0,7),b=L.map(p=>p.tot).sort().pop().slice(0,7),out=[];let[y,m]=a.split('-').map(Number);while(true){const k=`${y}-${String(m).padStart(2,'0')}`;out.push(k);if(k>=b)break;m++;if(m>12){m=1;y++}}return out}
 const MAANDEN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 // Per dag van de kalendermaand: wie die dag late dienst heeft (L, GIS-L of L+GL).
@@ -1704,7 +1707,7 @@ function renderKen(){if(!KEN.geladen){KEN.laad().then(()=>{if(ui.tab==='ken')ren
   const G=['Kern','Generalist','Schil',''],nm=g=>({Kern:'Kern',Generalist:'Generalisten',Schil:'Schil','':'Overig'}[g]),ppl=kenMensen().sort((a,b)=>G.indexOf(a.g)-G.indexOf(b.g)||kenNaam(a.name).an.localeCompare(kenNaam(b.name).an,'nl'));
   const ev=s=>esc(s||'');
   h+=`<section class="ps"><h3 class="psh">Kentekens per medewerker<button id="kenxl">Excel inlezen</button></h3><input type="text" id="kenq" class="kenq" placeholder="Zoek een naam" aria-label="Zoek een naam" value="${ev(ui.kenQ)}"><ul class="kenl">`;
-  let lg=null;ppl.forEach(p=>{if(p.g!==lg){lg=p.g;h+=`<li class="gk">${nm(p.g)}</li>`}const v=KEN.lijst[p.name]||{},q=(ui.kenQ||'').trim().toLowerCase();
+  let lg=null;ppl.forEach(p=>{if(p.g!==lg){lg=p.g;h+=`<li class="gk">${nm(p.g)}</li>`}const v=kenVan(p.name),q=(ui.kenQ||'').trim().toLowerCase();
     h+=`<li data-kennm="${ev(p.name.toLowerCase())}"${q&&!p.name.toLowerCase().includes(q)?' hidden':''}><span class="nm">${esc(p.name)}</span><input type="text" data-ken="${ev(p.name)}" data-kk="k1" value="${ev(v.k1)}" placeholder="Kenteken 1" aria-label="Kenteken 1 van ${ev(p.name)}" autocomplete="off" spellcheck="false"><input type="text" data-ken="${ev(p.name)}" data-kk="k2" value="${ev(v.k2)}" placeholder="Kenteken 2" aria-label="Kenteken 2 van ${ev(p.name)}" autocomplete="off" spellcheck="false"></li>`});
   return h+`</ul></section>`}
 // Excel inlezen: zoekt de rij met Naam / Voornaam / Kenteken 1 (tabblad Kentekens of het eerste dat past).
@@ -1737,7 +1740,7 @@ async function exportKenPdf(mk){const dg=kenDagen(mk),[y,m]=mk.split('-').map(Nu
     dg.forEach((d,di)=>{const regels=Math.max(1,Math.ceil(d.wie.length/NB)),hh=regels*RH;if(y0+hh>198){foot();doc.addPage();pg++;y0=M;kop()}
       const dt=iso2d(d.iso),we=[0,6].includes(dt.getUTCDay());if(we){doc.setFillColor(238,242,248);doc.rect(M,y0,W-2*M,hh,'F')}
       doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(20);doc.text(`${WD[dt.getUTCDay()]} ${dt.getUTCDate()}-${dt.getUTCMonth()+1}-${dt.getUTCFullYear()}`,M+1.5,y0+3.9);
-      d.wie.forEach((w,k)=>{const r=Math.floor(k/NB),b=k%NB,x=M+DW+b*BW,yy=y0+r*RH+3.9,nmv=kenNaam(w.name),v=KEN.lijst[w.name]||{};
+      d.wie.forEach((w,k)=>{const r=Math.floor(k/NB),b=k%NB,x=M+DW+b*BW,yy=y0+r*RH+3.9,nmv=kenNaam(w.name),v=kenVan(w.name);
         doc.setFont('helvetica','normal');doc.setTextColor(20);fit(nmv.an,x+SUB[0]+1.5,yy,SUB[1],8);fit(nmv.vn,x+SUB[1]+1.5,yy,SUB[2]-SUB[1],8);
         doc.setFont('helvetica','bold');fit(v.k1||'',x+SUB[2]+1.5,yy,SUB[3]-SUB[2],8);fit(v.k2||'',x+SUB[3]+1.5,yy,BW-SUB[3],8)});
       doc.setDrawColor(200);doc.setLineWidth(.15);for(let b=0;b<NB;b++)doc.line(M+DW+b*BW,y0,M+DW+b*BW,y0+hh);doc.line(M,y0+hh,W-M,y0+hh);y0+=hh});
