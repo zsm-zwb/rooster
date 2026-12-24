@@ -1700,8 +1700,6 @@ function renderKen(){if(!KEN.geladen){KEN.laad().then(()=>{if(ui.tab==='ken')ren
   let h=`<div class="bar"><div><h2>Kentekenlijst</h2><div class="meta">Per kalendermaand: iedereen die op een dag late dienst heeft (L of GIS-L), met kentekens.</div></div><button class="rnd" data-tab="cal" aria-label="Terug naar de kalender" title="Terug">×</button></div>`;
   if(KEN.fout)h+=`<div class="warnbox" style="margin-top:12px">${esc(KEN.fout)}</div>`;
   h+=`<section class="ps"><h3>Maandlijst als pdf</h3><div class="kenm"><button class="rnd" data-kenm="-1" aria-label="Vorige maand"${mi<=0?' disabled':''}>‹</button><b>${MAANDEN[m-1]} ${y}</b><button class="rnd" data-kenm="1" aria-label="Volgende maand"${mi>=M.length-1?' disabled':''}>›</button></div>
-    <p class="meta" style="margin:0 0 10px">${wie.size} ${wie.size===1?'persoon':'personen'} in deze maand, hoogstens ${meest} op één dag.${zonder.length?` <span class="kenmis">${zonder.length} zonder kenteken</span>.`:''}</p>
-    ${zonder.length?`<details class="kenwarn"><summary>Zonder kenteken in ${MAANDEN[m-1]}</summary><ul>${zonder.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
     <div class="tools"><button class="pri" id="kenpdf"${wie.size?'':' disabled'}>Maak pdf</button></div></section>`;
   const G=['Kern','Generalist','Schil',''],nm=g=>({Kern:'Kern',Generalist:'Generalisten',Schil:'Schil','':'Overig'}[g]),ppl=kenMensen().sort((a,b)=>G.indexOf(a.g)-G.indexOf(b.g)||kenNaam(a.name).an.localeCompare(kenNaam(b.name).an,'nl'));
   const ev=s=>esc(s||'');
