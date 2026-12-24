@@ -1704,7 +1704,7 @@ function renderKen(){if(!KEN.geladen){KEN.laad().then(()=>{if(ui.tab==='ken')ren
   if(KEN.fout)h+=`<div class="warnbox" style="margin-top:12px">${esc(KEN.fout)}</div>`;
   h+=`<section class="ps"><h3>Maandlijst als pdf</h3><div class="kenm"><button class="rnd" data-kenm="-1" aria-label="Vorige maand"${mi<=0?' disabled':''}>‹</button><b>${MAANDEN[m-1]} ${y}</b><button class="rnd" data-kenm="1" aria-label="Volgende maand"${mi>=M.length-1?' disabled':''}>›</button></div>
     <div class="tools"><button class="pri" id="kenpdf"${wie.size?'':' disabled'}>Maak pdf</button></div></section>`;
-  const G=['Kern','Generalist','Schil',''],nm=g=>({Kern:'Kern',Generalist:'Generalisten',Schil:'Schil','':'Overig'}[g]),ppl=kenMensen().sort((a,b)=>G.indexOf(a.g)-G.indexOf(b.g)||kenNaam(a.name).an.localeCompare(kenNaam(b.name).an,'nl'));
+  const G=['Kern','Generalist','Schil',''],nm=g=>({Kern:'Kern',Generalist:'Generalisten',Schil:'Schil','':'Overig'}[g]),ppl=kenMensen().sort((a,b)=>G.indexOf(a.g)-G.indexOf(b.g)||a.name.localeCompare(b.name,'nl',{sensitivity:'base'}));
   const ev=s=>esc(s||'');
   h+=`<section class="ps"><h3 class="psh">Kentekens per medewerker<button id="kenxl">Excel inlezen</button></h3><input type="text" id="kenq" class="kenq" placeholder="Zoek een naam" aria-label="Zoek een naam" value="${ev(ui.kenQ)}"><ul class="kenl">`;
   let lg=null;ppl.forEach(p=>{if(p.g!==lg){lg=p.g;h+=`<li class="gk">${nm(p.g)}</li>`}const v=kenVan(p.name),q=(ui.kenQ||'').trim().toLowerCase();
