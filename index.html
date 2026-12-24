@@ -1665,7 +1665,7 @@ async function exportWijzPdf(wk){const L=wijzItems(wk);if(!L.length){toast('Geen
    Met inloggen (Supabase): tabel 'kentekens', alleen leesbaar voor planners en leden met kentekens=true.
    Zonder inloggen (preview): alleen op dit apparaat, in D.kenteken. */
 const KEN_NAMEN=['Marielle Pijnenburg'];
-const KEN_CODES=['D','L','GIS-D','GIS-L','L+GL','FLEX','NV'];
+const KEN_CODES=['L','GIS-L','L+GL'];
 const KEN={lijst:{},geladen:false,fout:'',ck:'zsm-kentekens-v1',
   mag(){return !!ui.me&&(isPlannerAcct()||KEN_NAMEN.includes(ui.me))},
   _cache(){try{localStorage.setItem(this.ck,JSON.stringify(this.lijst))}catch(e){}},
@@ -1688,7 +1688,7 @@ function kenMensen(){const m=new Map(),so=staffOf();list().forEach(q=>(per(q.key
 function kenNaam(n){const v=KEN.lijst[n]||{};if(v.vn||v.an)return{vn:v.vn||'',an:v.an||''};const w=String(n).split(' ');return{vn:w[0],an:w.slice(1).join(' ').replace(/^vd /,'van den ').replace(/^v /,'van ')}}
 function kenMaanden(){const L=list();if(!L.length)return[];const a=L.map(p=>p.van).sort()[0].slice(0,7),b=L.map(p=>p.tot).sort().pop().slice(0,7),out=[];let[y,m]=a.split('-').map(Number);while(true){const k=`${y}-${String(m).padStart(2,'0')}`;out.push(k);if(k>=b)break;m++;if(m>12){m=1;y++}}return out}
 const MAANDEN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
-// Per dag van de kalendermaand: wie die dag een dienst op kantoor heeft (D, L, GIS-D, GIS-L, FLEX, NV).
+// Per dag van de kalendermaand: wie die dag late dienst heeft (L, GIS-L of L+GL).
 function kenDagen(mk){const[y,m]=mk.split('-').map(Number),n=new Date(Date.UTC(y,m,0)).getUTCDate(),pc={},out=[],ord=c=>{const i=KEN_CODES.indexOf(String(c).toUpperCase());return i<0?99:i};
   for(let d=1;d<=n;d++){const iso=`${mk}-${String(d).padStart(2,'0')}`,R=list_find(iso);let wie=[];
     if(R){const P=pc[R.key]||(pc[R.key]=per(R.key)),i=P.days.indexOf(iso);if(i>=0)P.people.forEach(p=>{const c=p.cells[i];if(p.name&&!/^stagiair$/i.test(p.name)&&c&&KEN_CODES.includes(String(c).toUpperCase()))wie.push({name:p.name,c})})}
@@ -1697,7 +1697,7 @@ function kenDagen(mk){const[y,m]=mk.split('-').map(Number),n=new Date(Date.UTC(y
 function renderKen(){if(!KEN.geladen){KEN.laad().then(()=>{if(ui.tab==='ken')render()});return'<div class="bar"><div><h2>Kentekenlijst</h2></div></div><p class="meta">Kentekens worden geladen…</p>'}
   const M=kenMaanden();if(!ui.kenM||!M.includes(ui.kenM)){const t=today().slice(0,7);ui.kenM=M.includes(t)?t:(M[0]||t)}
   const mi=M.indexOf(ui.kenM),[y,m]=ui.kenM.split('-').map(Number),dg=kenDagen(ui.kenM),wie=new Set(dg.flatMap(d=>d.wie.map(w=>w.name))),zonder=[...wie].filter(n=>!(KEN.lijst[n]&&(KEN.lijst[n].k1||KEN.lijst[n].k2))).sort((a,b)=>kenNaam(a).an.localeCompare(kenNaam(b).an,'nl')),meest=Math.max(0,...dg.map(d=>d.wie.length));
-  let h=`<div class="bar"><div><h2>Kentekenlijst</h2><div class="meta">Per kalendermaand: iedereen die op een dag een dienst op kantoor heeft (D, L, GIS-D, GIS-L, FLEX of NV), met kentekens.</div></div><button class="rnd" data-tab="cal" aria-label="Terug naar de kalender" title="Terug">×</button></div>`;
+  let h=`<div class="bar"><div><h2>Kentekenlijst</h2><div class="meta">Per kalendermaand: iedereen die op een dag late dienst heeft (L of GIS-L), met kentekens.</div></div><button class="rnd" data-tab="cal" aria-label="Terug naar de kalender" title="Terug">×</button></div>`;
   if(KEN.fout)h+=`<div class="warnbox" style="margin-top:12px">${esc(KEN.fout)}</div>`;
   h+=`<section class="ps"><h3>Maandlijst als pdf</h3><div class="kenm"><button class="rnd" data-kenm="-1" aria-label="Vorige maand"${mi<=0?' disabled':''}>‹</button><b>${MAANDEN[m-1]} ${y}</b><button class="rnd" data-kenm="1" aria-label="Volgende maand"${mi>=M.length-1?' disabled':''}>›</button></div>
     <p class="meta" style="margin:0 0 10px">${wie.size} ${wie.size===1?'persoon':'personen'} in deze maand, hoogstens ${meest} op één dag.${zonder.length?` <span class="kenmis">${zonder.length} zonder kenteken</span>.`:''}</p>
